@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BitShift | IPv4 subnet visualizer</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span aria-hidden="true">≫</span> BitShift</div>
+    <span class="label">IPv4 subnet visualizer</span>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div>
+        <h1 class="label">IPv4 address</h1>
+        <div class="address"><span id="ip"></span><span id="cidr"></span></div>
+      </div>
+      <div class="controls">
+        <span class="label">CIDR prefix</span>
+        <button id="minus" aria-label="Decrease prefix">−</button>
+        <output id="prefix"></output>
+        <button id="plus" aria-label="Increase prefix">+</button>
+      </div>
+    </div>
+    <section class="panel" aria-label="Binary editor">
+      <div class="legend">
+        <span class="network">Network · <span id="networkCount"></span></span>
+        <span class="host">Host · <span id="hostCount"></span></span>
+      </div>
+      <div class="scroll">
+        <div id="board">
+          <div id="octets"></div>
+          <div id="divider" role="slider" tabindex="0" aria-label="Network prefix length"
+               aria-valuemin="0" aria-valuemax="32"><span>↔</span></div>
+        </div>
+      </div>
+      <p class="hint">Click a bit to flip it. Drag the divider to change the prefix. Numbers below the bits show their weights.</p>
+    </section>
+    <div class="heading">
+      <h2>Subnet details</h2>
+      <button id="reset">↺ Reset</button>
+    </div>
+    <dl aria-live="polite">
+      <div><dt>Subnet mask</dt><dd id="mask"></dd></div>
+      <div><dt>Network address</dt><dd id="network"></dd></div>
+      <div><dt>Broadcast address</dt><dd id="broadcast"></dd></div>
+      <div><dt>Usable hosts</dt><dd id="hosts"></dd></div>
+      <div class="range"><dt>Usable host range</dt><dd id="range"></dd></div>
+    </dl>
+    <p id="note"></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,131 @@
+/* Shared colors keep each bit and its legend entry in sync. */
+:root {
+  color-scheme: dark;
+  --cyan: #53e2ed;
+  --amber: #ffbd56;
+  --muted: #a0acbb;
+  --line: #303840;
+  --surface: #191e24;
+}
+* { box-sizing: border-box; }
+body {
+  margin: auto;
+  width: min(1240px, 94%);
+  background: #101317;
+  color: #edf3f7;
+  font: 15px/1.5 "DejaVu Sans Mono", Consolas, monospace;
+}
+header, .toolbar, .heading, .controls, .legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.brand { font-size: 22px; font-weight: bold; letter-spacing: -1px; }
+.brand span, #cidr, #hosts { color: var(--cyan); }
+.label, dt {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  font-weight: normal;
+  color: var(--muted);
+}
+.toolbar { margin: 40px 0 24px; }
+.address { font-size: clamp(24px, 4vw, 46px); font-weight: bold; letter-spacing: -1px; }
+button {
+  cursor: pointer;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+}
+button:hover:not(:disabled) { border-color: currentColor; }
+button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.controls button { width: 40px; height: 40px; font-size: 22px; }
+output { text-align: center; width: 3ch; font-size: 20px; }
+.panel, dl {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.legend { justify-content: flex-start; gap: 24px; padding: 20px 24px 0; font-size: 13px; }
+.network { --ink: var(--cyan); --fill: #133239; }
+.host { --ink: var(--amber); --fill: #392f21; }
+.legend span, .bit { color: var(--ink); }
+.legend > span::before { content: "■ "; }
+.scroll { overflow-x: auto; }
+/* Keep space at both ends for the /0 and /32 handle. */
+#board { position: relative; min-width: 990px; padding: 22px 26px 48px; }
+#octets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.decimal { text-align: center; font-size: 24px; margin-bottom: 12px; }
+.bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.cell { text-align: center; color: var(--muted); font-size: 11px; }
+.bit {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  margin-bottom: 9px;
+  font-size: 18px;
+  font-weight: bold;
+  border-radius: 5px;
+  background: var(--fill);
+  border-color: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+.bit[aria-pressed="true"] { background: var(--ink); color: #10171b; }
+.bit:hover { filter: brightness(1.25); }
+#divider {
+  position: absolute;
+  top: 62px;
+  bottom: 30px;
+  width: 10px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+#divider::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  height: 100%;
+  width: 2px;
+  background: white;
+}
+#divider span {
+  position: absolute;
+  bottom: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  color: #101317;
+  font: bold 20px/24px monospace;
+  width: 34px;
+  text-align: center;
+  border-radius: 6px;
+}
+.hint, #note { color: var(--muted); font-size: 13px; }
+.hint { border-top: 1px solid var(--line); margin: 0; padding: 15px 24px; }
+.heading { margin: 32px 0 14px; }
+h2 { font-size: 18px; margin: 0; }
+#reset { padding: 6px 12px; font-size: 13px; }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); margin: 0; }
+dl div { background: var(--surface); padding: 22px; }
+dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
+.range { grid-column: span 2; }
+#note { margin-bottom: 36px; }
+@media (max-width: 760px) {
+  body { width: 92%; }
+  header .label { font-size: 10px; letter-spacing: 0; }
+  .toolbar { margin-top: 24px; }
+  .legend { padding: 16px 12px 0; gap: 14px; }
+  dl { grid-template-columns: 1fr; }
+  .range { grid-column: auto; }
+  dl div, .hint { padding: 14px; }
+}
