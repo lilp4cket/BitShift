@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BitShift | IPv4 subnet visualizer</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=0.3">
-  <script src="script.js?v=0.3" defer></script>
+  <link rel="stylesheet" href="style.css?v=0.4">
+  <script src="script.js?v=0.4" defer></script>
 </head>
 <body>
   <header>
-    <div class="brand"><span aria-hidden="true">≫</span> BitShift</div>
+    <div class="brand"><span aria-hidden="true">≫</span> BitShift <small>v0.4</small></div>
     <span class="label">IPv4 subnet visualizer</span>
   </header>
   <main>
@@ -44,40 +44,46 @@
       </div>
       <p class="hint">Click a bit to flip it. Drag the divider to change the prefix. Numbers below the bits show their weights.</p>
     </section>
-    <div class="heading">
-      <h2>Subnet details</h2>
+    <div class="navigation">
+      <div role="tablist" aria-label="Subnet views">
+        <button role="tab" id="overviewTab" data-hash="#overview" aria-controls="overviewPanel" aria-selected="true">Overview</button>
+        <button role="tab" id="andTab" data-hash="#and" aria-controls="andPanel" aria-selected="false" tabindex="-1">Binary AND</button>
+      </div>
       <button id="reset">↺ Reset</button>
     </div>
-    <dl aria-live="polite">
-      <div><dt>Subnet mask</dt><dd id="mask"></dd></div>
-      <div><dt>Network address</dt><dd id="network"></dd></div>
-      <div><dt>Broadcast address</dt><dd id="broadcast"></dd></div>
-      <div><dt>Usable hosts</dt><dd id="hosts"></dd></div>
-      <div class="range"><dt>Usable host range</dt><dd id="range"></dd></div>
-    </dl>
-    <p id="note"></p>
-    <section aria-labelledby="breakdownTitle">
+    <section role="tabpanel" id="overviewPanel" aria-labelledby="overviewTab" tabindex="0">
       <div class="heading">
-        <h2 id="breakdownTitle">Subnetting breakdown</h2>
+        <h2>Subnet details</h2>
       </div>
-      <dl class="breakdown">
-        <div>
-          <dt>Borrowed bits
-            <button id="help" aria-label="About borrowed bits" aria-describedby="tip" aria-expanded="false">?</button>
-            <span id="tip" role="tooltip" hidden>Borrowed bits are host bits used to identify smaller subnets. Each bit can be 0 or 1, so borrowing one more bit doubles the subnet count and halves the addresses per subnet.</span>
-          </dt>
-          <dd id="borrowedMath"></dd>
-        </div>
-        <div><dt>Number of subnets</dt><dd id="subnetMath"></dd></div>
-        <div><dt>Remaining host bits</dt><dd id="hostMath"></dd></div>
-        <div><dt>Addresses per subnet</dt><dd id="addressMath"></dd></div>
-        <div><dt>Usable hosts</dt><dd id="usableMath"></dd></div>
+      <dl aria-live="polite">
+        <div><dt>Subnet mask</dt><dd id="mask"></dd></div>
+        <div><dt>Network address</dt><dd id="network"></dd></div>
+        <div><dt>Broadcast address</dt><dd id="broadcast"></dd></div>
+        <div><dt>Usable hosts</dt><dd id="hosts"></dd></div>
+        <div class="range"><dt>Usable host range</dt><dd id="range"></dd></div>
       </dl>
+      <p id="note"></p>
+      <section aria-labelledby="breakdownTitle">
+        <div class="heading">
+          <h2 id="breakdownTitle">Subnetting breakdown</h2>
+        </div>
+        <dl class="breakdown">
+          <div>
+            <dt>Borrowed bits
+              <button id="help" aria-label="About borrowed bits" aria-describedby="tip" aria-expanded="false">?</button>
+              <span id="tip" role="tooltip" hidden>Borrowed bits are host bits used to identify smaller subnets. Each bit can be 0 or 1, so borrowing one more bit doubles the subnet count and halves the addresses per subnet.</span>
+            </dt>
+            <dd id="borrowedMath"></dd>
+          </div>
+          <div><dt>Number of subnets</dt><dd id="subnetMath"></dd></div>
+          <div><dt>Remaining host bits</dt><dd id="hostMath"></dd></div>
+          <div><dt>Addresses per subnet</dt><dd id="addressMath"></dd></div>
+          <div><dt>Usable hosts</dt><dd id="usableMath"></dd></div>
+        </dl>
+      </section>
     </section>
-    <details class="panel and-panel" id="andPanel">
-      <summary>Binary AND Operation</summary>
-      <p>Devices AND an IPv4 address with its subnet mask to find the network address. Comparing network addresses helps a device decide whether a destination is on its local subnet.</p>
-      <p class="hint">Hover or use the arrow keys to explore bits. Click, tap, or press Enter to lock a column. Repeat to unlock.</p>
+    <section role="tabpanel" class="panel and-panel" id="andPanel" aria-labelledby="andTab" tabindex="0" hidden>
+      <p>Devices AND the IP and mask to check if a destination is local. Hover or use arrow keys to explore. Click, tap, or press Enter to lock or unlock.</p>
       <div class="scroll" id="andScroll">
         <div id="andRows"></div>
       </div>
@@ -99,7 +105,7 @@
           </tbody>
         </table>
       </div>
-    </details>
+    </section>
   </main>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 BitShift is an interactive IPv4 subnetting visualizer that shows how individual bits and the CIDR prefix determine a subnet’s boundaries and usable host range.
 
-**Version** v0.3 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
+**Version** v0.4 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
 
 ## Purpose and motivation
 
@@ -16,6 +16,12 @@ I built BitShift while studying for the Cisco CCNA certification. I wanted a way
 - Explore `/31` point-to-point links with two usable endpoints and `/32` single-host routes. Neither has a broadcast address.
 - Select **Reset** to restore `192.168.10.130/24`.
 
+## Navigating the tabs
+
+**Overview** (`#overview`) shows subnet details and the mathematical breakdown. **Binary AND** (`#and`) shows how the mask determines the network address. Both tabs share the editor and Reset button. Reset restores the default address and both prefixes to `/24` while keeping the current tab open.
+
+Use the left and right arrows, Home, or End when a tab has focus. Browser Back and Forward also switch views without changing the address, prefixes, or locked column. The URL identifies the view only. Missing or unknown hashes open Overview.
+
 ## How the visualization works
 
 Each octet displays its decimal value above eight binary digits. The weights below the digits run from 128 to 1. Add the weights of the bits set to `1` to get the decimal value.
@@ -26,7 +32,7 @@ The subnetting breakdown shows how many subnets fit in the original network and 
 
 ## Binary AND Operation
 
-Expand **Binary AND Operation** below the subnetting breakdown to compare the IPv4 address, subnet mask, and network address. A mask bit of 1 keeps the corresponding address bit. A mask bit of 0 clears it. The three rows scroll together on narrow screens.
+Select **Binary AND** to compare the IPv4 address, subnet mask, and network address. A mask bit of 1 keeps the corresponding address bit. A mask bit of 0 clears it. The three rows scroll together on narrow screens.
 
 Hover over a bit to see its equation and the matching truth table entry. Click or tap to lock a column and repeat to unlock. With the keyboard, Tab into a row, use the left and right arrows to explore, and press Enter or Space to lock or unlock. Escape releases the lock.
 
@@ -82,7 +88,7 @@ BitShift/
 
 ## Asset versioning
 
-For each release, update the CSS and JavaScript URLs in `index.html` together. Use the release number without the leading `v`, as in `style.css?v=0.3` and `script.js?v=0.3`. Changing the query string gives browsers a new cache key. Keep the filenames unchanged and the paths relative so the assets work locally and under the GitHub Pages project path.
+For each release, update the CSS and JavaScript URLs in `index.html` together. Use the release number without the leading `v`, as in `style.css?v=0.4` and `script.js?v=0.4`. Changing the query string gives browsers a new cache key. Keep the filenames unchanged and the paths relative so the assets work locally and under the GitHub Pages project path.
 
 ## Development roadmap
 

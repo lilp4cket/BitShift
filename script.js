@@ -6,7 +6,7 @@ const divider = byId("divider");
 const buttons = [];
 const decimals = [];
 
-// Store each octet as a number. The screen is rebuilt from these values.
+// Shared IPv4 state. Only the editor controls and Reset change these values.
 const initialAddress = [192, 168, 10, 130];
 let address = [...initialAddress];
 let startingPrefix = 24;
@@ -104,9 +104,6 @@ function renderBreakdown(usableHosts) {
   // /31 and /32 reserve no addresses for network and broadcast.
   const reserved = addresses - usableHosts;
 
-  byId("networkCount").textContent = startingPrefix;
-  byId("borrowedCount").textContent = borrowed;
-  byId("hostCount").textContent = hostBits;
   byId("borrowedMath").textContent = `${prefix} − ${startingPrefix} = ${borrowed}`;
   byId("subnetMath").textContent = powerEquation(borrowed);
   byId("hostMath").textContent = `32 − ${prefix} = ${hostBits}`;
@@ -176,11 +173,9 @@ function buildAndRows() {
   }
 }
 
-function renderAnd(maskText) {
-  const mask = maskText.split(".").map(Number);
-  // AND one octet at a time so every result is between 0 and 255.
-  const network = address.map((value, index) => value & mask[index]);
-  const values = [address, mask, network];
+function renderAnd(result) {
+  // Display the same mask and network as Overview, one octet at a time.
+  const values = [address, result.mask.split(".").map(Number), result.network.split(".").map(Number)];
 
   andRows.forEach((row, index) => {
     row.decimal.textContent = values[index].join(".");
@@ -228,13 +223,24 @@ function selectBit(bit) {
   });
 }
 
+// Calculate once per edit. Every view receives the same subnet, even when hidden.
 function render() {
+  const result = calculateSubnet(address, prefix);
+  renderEditor();
+  renderOverview(result);
+  renderAnd(result);
+}
+
+function renderEditor() {
   byId("ip").textContent = address.join(".");
   byId("cidr").textContent = "/" + prefix;
   byId("prefix").textContent = "/" + prefix;
   byId("minus").disabled = prefix === 0;
   byId("plus").disabled = prefix === 32;
   startingSelect.value = startingPrefix;
+  byId("networkCount").textContent = startingPrefix;
+  byId("borrowedCount").textContent = prefix - startingPrefix;
+  byId("hostCount").textContent = 32 - prefix;
 
   address.forEach((value, index) => {
     decimals[index].textContent = value;
@@ -250,18 +256,19 @@ function render() {
     }
   });
 
-  const result = calculateSubnet(address, prefix);
+  divider.setAttribute("aria-valuenow", prefix);
+  positionDivider();
+}
+
+function renderOverview(result) {
   for (const [key, value] of Object.entries(result)) {
     byId(key).textContent = value.toLocaleString("en-US");
   }
   renderBreakdown(result.hosts);
-  renderAnd(result.mask);
   let note = "The first address identifies the network. The last is reserved for broadcast.";
   if (prefix === 31) note = "A /31 point-to-point link uses both addresses as endpoints.";
   if (prefix === 32) note = "A /32 host route identifies exactly one address.";
   byId("note").textContent = note;
-  divider.setAttribute("aria-valuenow", prefix);
-  positionDivider();
 }
 
 function setPrefix(value) {
@@ -336,6 +343,46 @@ divider.addEventListener("pointermove", event => {
   }
   if (nearest !== prefix) setPrefix(nearest);
 });
+
+// The URL selects a panel. Changing tabs never rebuilds the editor or its data.
+// Hash names differ from panel IDs so Firefox won't scroll past the controls.
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+function showCurrentTab() {
+  const active = tabs.find(tab => tab.dataset.hash === location.hash) || tabs[0];
+  const focusOnTab = tabs.includes(document.activeElement);
+  for (const tab of tabs) {
+    const selected = tab === active;
+    tab.setAttribute("aria-selected", selected);
+    tab.tabIndex = selected ? 0 : -1;
+    byId(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
+  if (focusOnTab) active.focus({ preventScroll: true });
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => {
+    location.hash = tab.dataset.hash;
+    showCurrentTab();
+  });
+
+  tab.addEventListener("keydown", event => {
+    const targets = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1
+    };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    const next = tabs[targets[event.key]];
+    next.focus();
+    next.click();
+  });
+});
+
+window.addEventListener("hashchange", showCurrentTab);
+showCurrentTab();
 
 buildEditor();
 buildAndRows();
