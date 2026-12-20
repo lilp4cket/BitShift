@@ -2,7 +2,7 @@
 
 BitShift is an interactive IPv4 subnetting visualizer that shows how individual bits and the CIDR prefix determine a subnet’s boundaries and usable host range.
 
-**Version** v0.6 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
+**Version** v0.6 · **Author** [Adrian Perez (@lilp4cket)](https://github.com/lilp4cket)
 
 ## Purpose and motivation
 
@@ -87,7 +87,7 @@ Setting all five host bits to zero gives the network address. Setting them to on
 Clone the repository or download and extract the ZIP from GitHub.
 
 ```sh
-git clone https://github.com/SkillaWade/BitShift.git
+git clone https://github.com/lilp4cket/BitShift.git
 cd BitShift
 ```
 
