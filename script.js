@@ -115,6 +115,119 @@ function renderBreakdown(usableHosts) {
     `${addresses.toLocaleString("en-US")} − ${reserved} = ${usableHosts.toLocaleString("en-US")}`;
 }
 
+// The editor and the AND rows use the same prefix boundaries.
+function bitCategory(bit) {
+  if (bit < startingPrefix) return "network";
+  if (bit < prefix) return "borrowed";
+  return "host";
+}
+
+const rowNames = ["IPv4 Address", "Subnet Mask", "Network Address (AND result)"];
+const andRows = [];
+let selectedBit = 0;
+let locked = false;
+
+// Build the squares once. Each row has one tab stop and supports arrow keys.
+function buildAndRows() {
+  for (const name of rowNames) {
+    const label = document.createElement("div");
+    label.className = "and-label";
+    const decimal = document.createElement("span");
+    label.append(name + " ", decimal);
+
+    const octets = document.createElement("div");
+    octets.className = "and-octets";
+    byId("andRows").append(label, octets);
+    const cells = [];
+    andRows.push({ name, decimal, cells });
+
+    for (let group = 0; group < 4; group++) {
+      const octet = document.createElement("div");
+      octet.className = "bits";
+      octets.append(octet);
+      for (let i = 0; i < 8; i++) {
+        const bit = group * 8 + i;
+        const cell = document.createElement("button");
+        cell.addEventListener("mouseenter", () => {
+          if (!locked) selectBit(bit);
+        });
+        cell.addEventListener("click", () => {
+          locked = !locked || selectedBit !== bit;
+          selectBit(bit);
+        });
+        cell.addEventListener("keydown", event => {
+          if (event.key === "Escape") {
+            locked = false;
+            selectBit(bit);
+            return;
+          }
+          const targets = { ArrowLeft: bit - 1, ArrowRight: bit + 1, Home: 0, End: 31 };
+          if (!Object.hasOwn(targets, event.key)) return;
+          event.preventDefault();
+          if (locked) return;
+          const next = Math.max(0, Math.min(31, targets[event.key]));
+          selectBit(next);
+          cells[next].focus();
+        });
+        cells.push(cell);
+        octet.append(cell);
+      }
+    }
+  }
+}
+
+function renderAnd(maskText) {
+  const mask = maskText.split(".").map(Number);
+  // AND one octet at a time so every result is between 0 and 255.
+  const network = address.map((value, index) => value & mask[index]);
+  const values = [address, mask, network];
+
+  andRows.forEach((row, index) => {
+    row.decimal.textContent = values[index].join(".");
+    const bits = values[index].map(value => value.toString(2).padStart(8, "0")).join("");
+    row.cells.forEach((cell, bit) => {
+      const category = bitCategory(bit);
+      cell.textContent = bits[bit];
+      cell.className = "bit " + category;
+      cell.classList.toggle("one", bits[bit] === "1");
+      cell.setAttribute("aria-label", `${row.name}, ${category} bit ${bit + 1}: ${bits[bit]}`);
+    });
+  });
+  selectBit(selectedBit);
+}
+
+function selectBit(bit) {
+  for (const row of andRows) {
+    const previous = row.cells[selectedBit];
+    previous.classList.remove("selected");
+    previous.tabIndex = -1;
+    previous.setAttribute("aria-pressed", "false");
+    const current = row.cells[bit];
+    current.classList.add("selected");
+    current.tabIndex = 0;
+    current.setAttribute("aria-pressed", locked);
+  }
+  selectedBit = bit;
+
+  const [ip, mask, result] = andRows.map(row => row.cells[bit].textContent);
+  const category = bitCategory(bit);
+  byId("columnStatus").textContent = `Bit ${bit + 1} · ${category} · ${locked ? "Locked" : "Unlocked"}`;
+  byId("operands").textContent = `IP bit: ${ip} · Mask bit: ${mask} · Result: ${result}`;
+  byId("equation").className = category;
+  byId("equation").textContent = `${ip} AND ${mask} = ${result}`;
+  byId("reason").textContent = mask === "0"
+    ? "The mask clears this host bit to zero to form the network address."
+    : `The mask keeps this ${category} bit unchanged in the network address.`;
+
+  // The table is ordered 00, 01, 10, 11.
+  const table = byId("truth");
+  table.className = category;
+  const match = Number(ip) * 2 + Number(mask);
+  Array.from(table.tBodies[0].rows).forEach((row, index) => {
+    row.setAttribute("aria-current", index === match);
+  });
+}
+
 function render() {
   byId("ip").textContent = address.join(".");
   byId("cidr").textContent = "/" + prefix;
@@ -129,9 +242,7 @@ function render() {
     for (let column = 0; column < 8; column++) {
       const bit = index * 8 + column;
       const button = buttons[bit];
-      let category = "host";
-      if (bit < startingPrefix) category = "network";
-      else if (bit < prefix) category = "borrowed";
+      const category = bitCategory(bit);
       button.className = "bit " + category;
       button.setAttribute("aria-description", category + " bit");
       button.textContent = binary[column];
@@ -144,6 +255,7 @@ function render() {
     byId(key).textContent = value.toLocaleString("en-US");
   }
   renderBreakdown(result.hosts);
+  renderAnd(result.mask);
   let note = "The first address identifies the network. The last is reserved for broadcast.";
   if (prefix === 31) note = "A /31 point-to-point link uses both addresses as endpoints.";
   if (prefix === 32) note = "A /32 host route identifies exactly one address.";
@@ -189,6 +301,9 @@ document.addEventListener("pointerdown", event => {
 byId("minus").onclick = () => setPrefix(prefix - 1);
 byId("plus").onclick = () => setPrefix(prefix + 1);
 byId("reset").onclick = () => {
+  selectedBit = 0;
+  locked = false;
+  byId("andScroll").scrollLeft = 0;
   address = [...initialAddress];
   startingPrefix = 24;
   setPrefix(24);
@@ -223,5 +338,6 @@ divider.addEventListener("pointermove", event => {
 });
 
 buildEditor();
+buildAndRows();
 render();
 window.addEventListener("resize", positionDivider);

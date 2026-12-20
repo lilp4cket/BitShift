@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BitShift | IPv4 subnet visualizer</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=0.2">
-  <script src="script.js?v=0.2" defer></script>
+  <link rel="stylesheet" href="style.css?v=0.3">
+  <script src="script.js?v=0.3" defer></script>
 </head>
 <body>
   <header>
@@ -74,6 +74,32 @@
         <div><dt>Usable hosts</dt><dd id="usableMath"></dd></div>
       </dl>
     </section>
+    <details class="panel and-panel" id="andPanel">
+      <summary>Binary AND Operation</summary>
+      <p>Devices AND an IPv4 address with its subnet mask to find the network address. Comparing network addresses helps a device decide whether a destination is on its local subnet.</p>
+      <p class="hint">Hover or use the arrow keys to explore bits. Click, tap, or press Enter to lock a column. Repeat to unlock.</p>
+      <div class="scroll" id="andScroll">
+        <div id="andRows"></div>
+      </div>
+      <div class="and-details">
+        <div aria-live="polite" aria-atomic="true">
+          <div id="columnStatus" class="label"></div>
+          <p id="operands"></p>
+          <strong id="equation"></strong>
+          <p id="reason"></p>
+        </div>
+        <table id="truth">
+          <caption class="label">AND truth table</caption>
+          <thead><tr><th>IP</th><th>Mask</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>0</td><td>0</td></tr>
+            <tr><td>0</td><td>1</td><td>0</td></tr>
+            <tr><td>1</td><td>0</td><td>0</td></tr>
+            <tr><td>1</td><td>1</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
   </main>
 </body>
 </html>

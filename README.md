@@ -2,7 +2,7 @@
 
 BitShift is an interactive IPv4 subnetting visualizer that shows how individual bits and the CIDR prefix determine a subnet’s boundaries and usable host range.
 
-**Version** v0.2 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
+**Version** v0.3 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
 
 ## Purpose and motivation
 
@@ -23,6 +23,12 @@ Each octet displays its decimal value above eight binary digits. The weights bel
 Choose a **Starting prefix** to define the original network (cyan). The divider sets the current CIDR prefix. Bits between the two prefixes are borrowed subnet bits (purple). The remaining bits are host bits (amber).
 
 The subnetting breakdown shows how many subnets fit in the original network and how many addresses each contains. If the prefixes cross, the other prefix follows the one you changed. Moving it one position to the right adds one network bit and halves the number of addresses in each subnet. With the prefix fixed, flipping a host bit keeps the address in the same subnet. Flipping a network or borrowed bit moves it to a different subnet.
+
+## Binary AND Operation
+
+Expand **Binary AND Operation** below the subnetting breakdown to compare the IPv4 address, subnet mask, and network address. A mask bit of 1 keeps the corresponding address bit. A mask bit of 0 clears it. The three rows scroll together on narrow screens.
+
+Hover over a bit to see its equation and the matching truth table entry. Click or tap to lock a column and repeat to unlock. With the keyboard, Tab into a row, use the left and right arrows to explore, and press Enter or Space to lock or unlock. Escape releases the lock.
 
 ## Worked example — 192.168.0.120/27
 
@@ -76,15 +82,15 @@ BitShift/
 
 ## Asset versioning
 
-For each release, update the CSS and JavaScript URLs in `index.html` together. Use the release number without the leading `v`, as in `style.css?v=0.2` and `script.js?v=0.2`. Changing the query string gives browsers a new cache key. Keep the filenames unchanged and the paths relative so the assets work locally and under the GitHub Pages project path.
+For each release, update the CSS and JavaScript URLs in `index.html` together. Use the release number without the leading `v`, as in `style.css?v=0.3` and `script.js?v=0.3`. Changing the query string gives browsers a new cache key. Keep the filenames unchanged and the paths relative so the assets work locally and under the GitHub Pages project path.
 
 ## Development roadmap
 
 - [ ] Editable IPv4 address in dotted-decimal notation
-- [ ] Binary subnet mask visualization
+- [x] Binary subnet mask visualization
 - [x] Highlighting for borrowed network bits
 - [ ] Wildcard mask
-- [ ] Binary AND operation visualization
+- [x] Binary AND operation visualization
 - [ ] Interactive subnet division map
 - [ ] Variable-length subnet mask (VLSM) calculator
 - [ ] Subnetting practice mode

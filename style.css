@@ -183,3 +183,41 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
   .range { grid-column: auto; }
   dl div, .hint { padding: 14px; }
 }
+
+/* All three rows share one scroll area. Keep each decimal label in view. */
+.and-panel { margin-bottom: 36px; }
+.and-panel summary { cursor: pointer; font-size: 18px; font-weight: bold; padding: 18px 24px; }
+.and-panel summary::marker { color: var(--cyan); }
+.and-panel summary:focus-visible { outline-offset: -4px; }
+.and-panel > p { margin: 0; padding: 0 24px 16px; color: var(--muted); }
+.and-panel > .hint { padding-top: 14px; }
+#andRows { min-width: 1040px; padding: 0 24px 22px; }
+.and-label { position: sticky; left: 24px; width: fit-content; margin: 14px 0 8px; }
+.and-label span { color: var(--muted); }
+.and-octets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.and-octets .bit { margin: 0; scroll-margin: 12px; }
+.and-octets .one { background: var(--ink); color: #10171b; }
+.and-octets .selected { outline: 2px solid white; outline-offset: 1px; }
+.and-octets .bit:focus-visible { box-shadow: inset 0 0 0 2px #101317; outline: 3px double white; }
+.and-details {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--line);
+}
+.and-details p { margin: 10px 0; }
+#equation { color: var(--ink); font-size: 22px; }
+#reason { color: var(--muted); font-size: 13px; }
+#truth { text-align: center; border-collapse: collapse; font-size: 13px; }
+#truth caption { margin-bottom: 6px; }
+#truth th, #truth td { padding: 2px 14px; }
+#truth tr[aria-current="true"] { background: var(--ink); color: #101317; font-weight: bold; }
+@media (max-width: 680px) {
+  .and-panel summary, .and-details { padding: 14px; }
+  .and-panel > p, #andRows { padding-inline: 14px; }
+  .and-label { left: 14px; font-size: 13px; }
+  .and-label span { display: block; }
+  .and-details { grid-template-columns: 1fr; font-size: 13px; gap: 8px; }
+  #truth { width: 100%; }
+}
