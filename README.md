@@ -2,7 +2,7 @@
 
 BitShift is an interactive IPv4 subnetting visualizer that shows how individual bits and the CIDR prefix determine a subnet’s boundaries and usable host range.
 
-**Version** v0.1 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
+**Version** v0.2 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
 
 ## Purpose and motivation
 
@@ -20,7 +20,9 @@ I built BitShift while studying for the Cisco CCNA certification. I wanted a way
 
 Each octet displays its decimal value above eight binary digits. The weights below the digits run from 128 to 1. Add the weights of the bits set to `1` to get the decimal value.
 
-The divider separates **cyan network bits** from **amber host bits**. Moving it one position to the right adds one network bit and halves the number of addresses in each subnet. With the prefix fixed, flipping a host bit keeps the address in the same subnet. Flipping a network bit moves it to a different subnet.
+Choose a **Starting prefix** to define the original network (cyan). The divider sets the current CIDR prefix. Bits between the two prefixes are borrowed subnet bits (purple). The remaining bits are host bits (amber).
+
+The subnetting breakdown shows how many subnets fit in the original network and how many addresses each contains. If the prefixes cross, the other prefix follows the one you changed. Moving it one position to the right adds one network bit and halves the number of addresses in each subnet. With the prefix fixed, flipping a host bit keeps the address in the same subnet. Flipping a network or borrowed bit moves it to a different subnet.
 
 ## Worked example — 192.168.0.120/27
 
@@ -68,14 +70,19 @@ BitShift/
 ├── index.html    Page structure and subnet results
 ├── style.css     Layout, colors, and typography
 ├── script.js     Binary editor, divider controls, and subnet calculations
+├── favicon.svg   Browser tab icon
 └── README.md     Project documentation
 ```
+
+## Asset versioning
+
+For each release, update the CSS and JavaScript URLs in `index.html` together. Use the release number without the leading `v`, as in `style.css?v=0.2` and `script.js?v=0.2`. Changing the query string gives browsers a new cache key. Keep the filenames unchanged and the paths relative so the assets work locally and under the GitHub Pages project path.
 
 ## Development roadmap
 
 - [ ] Editable IPv4 address in dotted-decimal notation
 - [ ] Binary subnet mask visualization
-- [ ] Highlighting for borrowed network bits
+- [x] Highlighting for borrowed network bits
 - [ ] Wildcard mask
 - [ ] Binary AND operation visualization
 - [ ] Interactive subnet division map

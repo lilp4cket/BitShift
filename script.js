@@ -9,7 +9,13 @@ const decimals = [];
 // Store each octet as a number. The screen is rebuilt from these values.
 const initialAddress = [192, 168, 10, 130];
 let address = [...initialAddress];
+let startingPrefix = 24;
 let prefix = 24;
+
+const startingSelect = byId("startingPrefix");
+for (let length = 0; length <= 32; length++) {
+  startingSelect.add(new Option("/" + length, length));
+}
 
 // Convert a whole IPv4 number back to four base-256 digits.
 function dotted(number) {
@@ -85,14 +91,37 @@ function positionDivider() {
   divider.style.left = (boundaries()[prefix] - board.getBoundingClientRect().left) + "px";
 }
 
+// Use superscript digits so even multi-digit powers stay compact.
+function powerEquation(exponent) {
+  const digits = String(exponent).split("").map(digit => "⁰¹²³⁴⁵⁶⁷⁸⁹"[digit]);
+  return "2" + digits.join("") + " = " + (2 ** exponent).toLocaleString("en-US");
+}
+
+function renderBreakdown(usableHosts) {
+  const borrowed = prefix - startingPrefix;
+  const hostBits = 32 - prefix;
+  const addresses = 2 ** hostBits;
+  // /31 and /32 reserve no addresses for network and broadcast.
+  const reserved = addresses - usableHosts;
+
+  byId("networkCount").textContent = startingPrefix;
+  byId("borrowedCount").textContent = borrowed;
+  byId("hostCount").textContent = hostBits;
+  byId("borrowedMath").textContent = `${prefix} − ${startingPrefix} = ${borrowed}`;
+  byId("subnetMath").textContent = powerEquation(borrowed);
+  byId("hostMath").textContent = `32 − ${prefix} = ${hostBits}`;
+  byId("addressMath").textContent = powerEquation(hostBits);
+  byId("usableMath").textContent =
+    `${addresses.toLocaleString("en-US")} − ${reserved} = ${usableHosts.toLocaleString("en-US")}`;
+}
+
 function render() {
   byId("ip").textContent = address.join(".");
   byId("cidr").textContent = "/" + prefix;
   byId("prefix").textContent = "/" + prefix;
   byId("minus").disabled = prefix === 0;
   byId("plus").disabled = prefix === 32;
-  byId("networkCount").textContent = prefix;
-  byId("hostCount").textContent = 32 - prefix;
+  startingSelect.value = startingPrefix;
 
   address.forEach((value, index) => {
     decimals[index].textContent = value;
@@ -100,7 +129,11 @@ function render() {
     for (let column = 0; column < 8; column++) {
       const bit = index * 8 + column;
       const button = buttons[bit];
-      button.className = bit < prefix ? "bit network" : "bit host";
+      let category = "host";
+      if (bit < startingPrefix) category = "network";
+      else if (bit < prefix) category = "borrowed";
+      button.className = "bit " + category;
+      button.setAttribute("aria-description", category + " bit");
       button.textContent = binary[column];
       button.setAttribute("aria-pressed", binary[column] === "1");
     }
@@ -110,6 +143,7 @@ function render() {
   for (const [key, value] of Object.entries(result)) {
     byId(key).textContent = value.toLocaleString("en-US");
   }
+  renderBreakdown(result.hosts);
   let note = "The first address identifies the network. The last is reserved for broadcast.";
   if (prefix === 31) note = "A /31 point-to-point link uses both addresses as endpoints.";
   if (prefix === 32) note = "A /32 host route identifies exactly one address.";
@@ -120,14 +154,43 @@ function render() {
 
 function setPrefix(value) {
   prefix = Math.max(0, Math.min(32, value));
+  // Moving the divider left can shrink the original network prefix.
+  startingPrefix = Math.min(startingPrefix, prefix);
   render();
   divider.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
+
+startingSelect.addEventListener("change", () => {
+  startingPrefix = Number(startingSelect.value);
+  // Raising the starting prefix may also move the divider right.
+  setPrefix(Math.max(prefix, startingPrefix));
+});
+
+const help = byId("help");
+function showTip(visible) {
+  byId("tip").hidden = !visible;
+  help.setAttribute("aria-expanded", visible);
+}
+
+help.addEventListener("mouseenter", () => showTip(true));
+help.addEventListener("mouseleave", () => {
+  if (document.activeElement !== help) showTip(false);
+});
+help.addEventListener("focus", () => showTip(true));
+help.addEventListener("blur", () => showTip(false));
+help.addEventListener("click", () => showTip(true));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") showTip(false);
+});
+document.addEventListener("pointerdown", event => {
+  if (event.target !== help) showTip(false);
+});
 
 byId("minus").onclick = () => setPrefix(prefix - 1);
 byId("plus").onclick = () => setPrefix(prefix + 1);
 byId("reset").onclick = () => {
   address = [...initialAddress];
+  startingPrefix = 24;
   setPrefix(24);
 };
 

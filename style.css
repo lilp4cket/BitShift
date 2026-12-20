@@ -1,8 +1,9 @@
 /* Shared colors keep each bit and its legend entry in sync. */
 :root {
   color-scheme: dark;
-  --cyan: #53e2ed;
-  --amber: #ffbd56;
+  --cyan: #22D3EE;
+  --amber: #FBBF24;
+  --purple: #A78BFA;
   --muted: #a0acbb;
   --line: #303840;
   --surface: #191e24;
@@ -56,6 +57,7 @@ output { text-align: center; width: 3ch; font-size: 20px; }
 }
 .legend { justify-content: flex-start; gap: 24px; padding: 20px 24px 0; font-size: 13px; }
 .network { --ink: var(--cyan); --fill: #133239; }
+.borrowed { --ink: var(--purple); --fill: #302644; }
 .host { --ink: var(--amber); --fill: #392f21; }
 .legend span, .bit { color: var(--ink); }
 .legend > span::before { content: "■ "; }
@@ -81,6 +83,7 @@ output { text-align: center; width: 3ch; font-size: 20px; }
 .bit[aria-pressed="true"] { background: var(--ink); color: #10171b; }
 .bit:hover { filter: brightness(1.25); }
 #divider {
+  scroll-margin-inline: 44px;
   position: absolute;
   top: 62px;
   bottom: 30px;
@@ -119,7 +122,58 @@ dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background:
 dl div { background: var(--surface); padding: 22px; }
 dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
 .range { grid-column: span 2; }
-#note { margin-bottom: 36px; }
+#startingPrefix {
+  background: var(--surface);
+  color: #edf3f7;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  height: 40px;
+  padding: 0 10px;
+  font: 20px monospace;
+}
+.breakdown {
+  grid-template-columns: repeat(5, 1fr);
+  margin-bottom: 36px;
+  overflow: visible;
+  background: var(--surface);
+}
+.breakdown div { background: transparent; padding: 16px; }
+.breakdown dt { position: relative; line-height: 24px; letter-spacing: .6px; }
+.breakdown dd { font-size: 16px; }
+#borrowedMath, #subnetMath, #help { color: var(--purple); }
+#hostMath, #addressMath { color: var(--amber); }
+#help { width: 24px; height: 24px; padding: 0; border-radius: 50%; }
+#tip {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: min(320px, 80vw);
+  padding: 12px;
+  border: 1px solid var(--purple);
+  border-radius: 8px;
+  background: var(--surface);
+  color: #edf3f7;
+  font: 13px/1.5 "DejaVu Sans Mono", Consolas, monospace;
+  text-transform: none;
+  letter-spacing: normal;
+}
+@media (max-width: 1150px) {
+  .breakdown { grid-template-columns: repeat(3, 1fr); }
+  .toolbar > div:first-child { width: 100%; }
+}
+@media (max-width: 760px) {
+  .breakdown { grid-template-columns: repeat(2, 1fr); }
+  .breakdown div { padding: 12px; }
+  .breakdown dd { font-size: 14px; }
+}
+@media (max-width: 520px) {
+  .controls { width: 100%; }
+  .controls .label { margin-right: auto; }
+  .breakdown { grid-template-columns: 1fr; }
+  .breakdown div { padding: 8px 14px; }
+  .breakdown dd { margin: 0; }
+}
 @media (max-width: 760px) {
   body { width: 92%; }
   header .label { font-size: 10px; letter-spacing: 0; }

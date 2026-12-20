@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BitShift | IPv4 subnet visualizer</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <link rel="stylesheet" href="style.css?v=0.2">
+  <script src="script.js?v=0.2" defer></script>
 </head>
 <body>
   <header>
@@ -18,6 +19,9 @@
         <h1 class="label">IPv4 address</h1>
         <div class="address"><span id="ip"></span><span id="cidr"></span></div>
       </div>
+      <label class="controls label">Starting prefix
+        <select id="startingPrefix"></select>
+      </label>
       <div class="controls">
         <span class="label">CIDR prefix</span>
         <button id="minus" aria-label="Decrease prefix">−</button>
@@ -28,6 +32,7 @@
     <section class="panel" aria-label="Binary editor">
       <div class="legend">
         <span class="network">Network · <span id="networkCount"></span></span>
+        <span class="borrowed">Borrowed · <span id="borrowedCount"></span></span>
         <span class="host">Host · <span id="hostCount"></span></span>
       </div>
       <div class="scroll">
@@ -51,6 +56,24 @@
       <div class="range"><dt>Usable host range</dt><dd id="range"></dd></div>
     </dl>
     <p id="note"></p>
+    <section aria-labelledby="breakdownTitle">
+      <div class="heading">
+        <h2 id="breakdownTitle">Subnetting breakdown</h2>
+      </div>
+      <dl class="breakdown">
+        <div>
+          <dt>Borrowed bits
+            <button id="help" aria-label="About borrowed bits" aria-describedby="tip" aria-expanded="false">?</button>
+            <span id="tip" role="tooltip" hidden>Borrowed bits are host bits used to identify smaller subnets. Each bit can be 0 or 1, so borrowing one more bit doubles the subnet count and halves the addresses per subnet.</span>
+          </dt>
+          <dd id="borrowedMath"></dd>
+        </div>
+        <div><dt>Number of subnets</dt><dd id="subnetMath"></dd></div>
+        <div><dt>Remaining host bits</dt><dd id="hostMath"></dd></div>
+        <div><dt>Addresses per subnet</dt><dd id="addressMath"></dd></div>
+        <div><dt>Usable hosts</dt><dd id="usableMath"></dd></div>
+      </dl>
+    </section>
   </main>
 </body>
 </html>
