@@ -1,5 +1,5 @@
 # BitShift
-
+[![Live Demo](https://img.shields.io/badge/▶_Launch-BitShift-00C853?style=for-the-badge)](https://lilp4cket.github.io/BitShift/)
 BitShift is an interactive IPv4 subnetting visualizer that shows how individual bits and the CIDR prefix determine a subnet’s boundaries and usable host range.
 
 **Version** v0.6 · **Author** [Adrian Perez (@lilp4cket)](https://github.com/lilp4cket)
