@@ -1,0 +1,83 @@
+# BitShift
+
+BitShift is an interactive IPv4 subnetting visualizer that shows how individual bits and the CIDR prefix determine a subnet’s boundaries and usable host range.
+
+**Version** v0.1 · **Author** [Adrian Perez (@SkillaWade)](https://github.com/SkillaWade)
+
+## Purpose and motivation
+
+I built BitShift while studying for the Cisco CCNA certification. I wanted a way to check subnet calculations by hand, then change one bit at a time to see why the results changed.
+
+## Features
+
+- Toggle any of the 32 IPv4 bits across four octets.
+- Adjust the prefix from `/0` to `/32` with a draggable divider, the **−** and **+** buttons, or the arrow keys when the divider has focus.
+- See the subnet mask, network address, broadcast address, usable host count, and host range update immediately.
+- Explore `/31` point-to-point links with two usable endpoints and `/32` single-host routes. Neither has a broadcast address.
+- Select **Reset** to restore `192.168.10.130/24`.
+
+## How the visualization works
+
+Each octet displays its decimal value above eight binary digits. The weights below the digits run from 128 to 1. Add the weights of the bits set to `1` to get the decimal value.
+
+The divider separates **cyan network bits** from **amber host bits**. Moving it one position to the right adds one network bit and halves the number of addresses in each subnet. With the prefix fixed, flipping a host bit keeps the address in the same subnet. Flipping a network bit moves it to a different subnet.
+
+## Worked example — 192.168.0.120/27
+
+To follow along from the default address, turn off all bits in the third octet. In the fourth, leave only the bits weighted 64, 32, 16, and 8 on. They add up to 120. Move the divider to `/27`.
+
+The vertical bar marks the boundary after 27 network bits, leaving 5 host bits.
+
+```text
+IP address   11000000.10101000.00000000.011|11000
+Network      11000000.10101000.00000000.011|00000
+Broadcast    11000000.10101000.00000000.011|11111
+```
+
+Setting all five host bits to zero gives the network address. Setting them to one gives the broadcast address. The subnet contains 2⁵ = 32 addresses, of which 32 − 2 = 30 are usable by hosts.
+
+| Property | Value |
+| --- | --- |
+| Subnet mask | `255.255.255.224` |
+| Network address | `192.168.0.96` |
+| Broadcast address | `192.168.0.127` |
+| Usable host range | `192.168.0.97` – `192.168.0.126` |
+| Usable hosts | 30 |
+
+## Technologies used
+
+- HTML for the page structure and controls
+- CSS for the responsive layout and bit colors
+- Vanilla JavaScript for subnet calculations and interaction
+
+## Installation and local usage
+
+Clone the repository or download and extract the ZIP from GitHub.
+
+```sh
+git clone https://github.com/SkillaWade/BitShift.git
+cd BitShift
+```
+
+Open `index.html` in Firefox. BitShift runs locally without external dependencies, a build step, or a web server.
+
+## Project file structure
+
+```text
+BitShift/
+├── index.html    Page structure and subnet results
+├── style.css     Layout, colors, and typography
+├── script.js     Binary editor, divider controls, and subnet calculations
+└── README.md     Project documentation
+```
+
+## Development roadmap
+
+- [ ] Editable IPv4 address in dotted-decimal notation
+- [ ] Binary subnet mask visualization
+- [ ] Highlighting for borrowed network bits
+- [ ] Wildcard mask
+- [ ] Binary AND operation visualization
+- [ ] Interactive subnet division map
+- [ ] Variable-length subnet mask (VLSM) calculator
+- [ ] Subnetting practice mode
