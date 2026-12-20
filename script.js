@@ -6,7 +6,7 @@ const divider = byId("divider");
 const buttons = [];
 const decimals = [];
 
-// Shared IPv4 state. Only the editor controls and Reset change these values.
+// Shared IPv4 state. The editor, Reset and Subnet Map all use these values.
 const initialAddress = [192, 168, 10, 130];
 let address = [...initialAddress];
 let startingPrefix = 24;
@@ -22,13 +22,18 @@ function dotted(number) {
   return [3, 2, 1, 0].map(power => Math.floor(number / 256 ** power) % 256).join(".");
 }
 
-function calculateSubnet(octets, length) {
+function addressNumber(octets) {
   // Ordinary arithmetic avoids the signed 32-bit limit of JS bitwise operators.
   let ip = 0;
   for (const octet of octets) {
     ip = ip * 256 + octet;
   }
 
+  return ip;
+}
+
+// Map details and Overview share the same /31 and /32 rules.
+function subnetBounds(ip, length) {
   const size = 2 ** (32 - length);
   const start = Math.floor(ip / size) * size;
   const end = start + size - 1;
@@ -37,6 +42,11 @@ function calculateSubnet(octets, length) {
   // A point-to-point /31 uses both endpoints. A /32 identifies one host.
   const first = reserved ? start + 1 : start;
   const last = reserved ? end - 1 : end;
+  return { start, end, first, last, size, reserved };
+}
+
+function calculateSubnet(ip, length) {
+  const { start, end, first, last, size, reserved } = subnetBounds(ip, length);
   return {
     mask: dotted(2 ** 32 - size),
     network: dotted(start),
@@ -145,8 +155,18 @@ function buildAndRows() {
       for (let i = 0; i < 8; i++) {
         const bit = group * 8 + i;
         const cell = document.createElement("button");
+        // Only the selected column belongs in the sequential tab order.
+        cell.tabIndex = -1;
+        cell.setAttribute("aria-pressed", "false");
+        cell.addEventListener("focus", () => {
+          if (!locked && selectedBit !== bit) selectBit(bit);
+        });
         cell.addEventListener("mouseenter", () => {
-          if (!locked) selectBit(bit);
+          if (locked || selectedBit === bit) return;
+          // If a row already owns focus, keep its focused bit in sync.
+          const focusedRow = andRows.find(row => row.cells.includes(document.activeElement));
+          if (focusedRow) focusedRow.cells[bit].focus({ preventScroll: true });
+          else selectBit(bit);
         });
         cell.addEventListener("click", () => {
           locked = !locked || selectedBit !== bit;
@@ -158,12 +178,18 @@ function buildAndRows() {
             selectBit(bit);
             return;
           }
+          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            event.preventDefault();
+            const row = andRows.findIndex(item => item.cells === cells);
+            const step = event.key === "ArrowUp" ? -1 : 1;
+            andRows[row + step]?.cells[bit].focus();
+            return;
+          }
           const targets = { ArrowLeft: bit - 1, ArrowRight: bit + 1, Home: 0, End: 31 };
           if (!Object.hasOwn(targets, event.key)) return;
           event.preventDefault();
           if (locked) return;
           const next = Math.max(0, Math.min(31, targets[event.key]));
-          selectBit(next);
           cells[next].focus();
         });
         cells.push(cell);
@@ -223,12 +249,21 @@ function selectBit(bit) {
   });
 }
 
+const fullSpaceNote = "/0 covers all IPv4 addresses, including reserved and special-purpose ranges. It is commonly used for the default route.";
+
+const subnetMap = createSubnetMap(firstUsable => {
+  address = dotted(firstUsable).split(".").map(Number);
+  render();
+});
+
 // Calculate once per edit. Every view receives the same subnet, even when hidden.
 function render() {
-  const result = calculateSubnet(address, prefix);
+  const ip = addressNumber(address);
+  const result = calculateSubnet(ip, prefix);
   renderEditor();
   renderOverview(result);
   renderAnd(result);
+  subnetMap.update(ip, startingPrefix, prefix, result);
 }
 
 function renderEditor() {
@@ -265,7 +300,8 @@ function renderOverview(result) {
     byId(key).textContent = value.toLocaleString("en-US");
   }
   renderBreakdown(result.hosts);
-  let note = "The first address identifies the network. The last is reserved for broadcast.";
+  let note = "Host capacity is theoretical. The first address identifies the network and the last is reserved for broadcast.";
+  if (prefix === 0) note = fullSpaceNote + " Host capacity is theoretical.";
   if (prefix === 31) note = "A /31 point-to-point link uses both addresses as endpoints.";
   if (prefix === 32) note = "A /32 host route identifies exactly one address.";
   byId("note").textContent = note;
@@ -308,8 +344,9 @@ document.addEventListener("pointerdown", event => {
 byId("minus").onclick = () => setPrefix(prefix - 1);
 byId("plus").onclick = () => setPrefix(prefix + 1);
 byId("reset").onclick = () => {
-  selectedBit = 0;
+  // Clear the old column before moving the selection back to bit one.
   locked = false;
+  selectBit(0);
   byId("andScroll").scrollLeft = 0;
   address = [...initialAddress];
   startingPrefix = 24;
@@ -357,6 +394,7 @@ function showCurrentTab() {
     tab.tabIndex = selected ? 0 : -1;
     byId(tab.getAttribute("aria-controls")).hidden = !selected;
   }
+  subnetMap.refresh();
   if (focusOnTab) active.focus({ preventScroll: true });
 }
 
@@ -387,4 +425,20 @@ showCurrentTab();
 buildEditor();
 buildAndRows();
 render();
+
+// Center the divider once on narrow screens. Leave manual scrolling alone
+// during subsequent bit edits, tab switches and resize events.
+const editorScroll = board.parentElement;
+if (board.offsetWidth > editorScroll.clientWidth) {
+  editorScroll.scrollLeft = divider.offsetLeft - editorScroll.clientWidth / 2;
+}
+
+// Local jumps preserve the tab hash and browser history.
+for (const link of document.querySelectorAll(".map-jumps button")) {
+  link.addEventListener("click", () => {
+    const target = byId(link.dataset.target);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  });
+}
 window.addEventListener("resize", positionDivider);

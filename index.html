@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BitShift | IPv4 subnet visualizer</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=0.4">
-  <script src="script.js?v=0.4" defer></script>
+  <link rel="stylesheet" href="style.css?v=0.5">
+  <script src="map.js?v=0.5" defer></script>
+  <script src="script.js?v=0.5" defer></script>
 </head>
 <body>
   <header>
-    <div class="brand"><span aria-hidden="true">≫</span> BitShift <small>v0.4</small></div>
+    <div class="brand"><span aria-hidden="true">≫</span> BitShift <small>v0.5</small></div>
     <span class="label">IPv4 subnet visualizer</span>
   </header>
   <main>
@@ -29,7 +30,7 @@
         <button id="plus" aria-label="Increase prefix">+</button>
       </div>
     </div>
-    <section class="panel" aria-label="Binary editor">
+    <section class="panel" id="editor" aria-label="Binary editor" tabindex="-1">
       <div class="legend">
         <span class="network">Network · <span id="networkCount"></span></span>
         <span class="borrowed">Borrowed · <span id="borrowedCount"></span></span>
@@ -48,6 +49,7 @@
       <div role="tablist" aria-label="Subnet views">
         <button role="tab" id="overviewTab" data-hash="#overview" aria-controls="overviewPanel" aria-selected="true">Overview</button>
         <button role="tab" id="andTab" data-hash="#and" aria-controls="andPanel" aria-selected="false" tabindex="-1">Binary AND</button>
+        <button role="tab" id="mapTab" data-hash="#map" aria-controls="mapPanel" aria-selected="false" tabindex="-1">Subnet Map</button>
       </div>
       <button id="reset">↺ Reset</button>
     </div>
@@ -83,7 +85,7 @@
       </section>
     </section>
     <section role="tabpanel" class="panel and-panel" id="andPanel" aria-labelledby="andTab" tabindex="0" hidden>
-      <p>Devices AND the IP and mask to check if a destination is local. Hover or use arrow keys to explore. Click, tap, or press Enter to lock or unlock.</p>
+      <p>For a directly connected subnet, AND the local IP and the destination IP separately with the local mask. Compare the network portions for a match. Hover or use arrow keys to explore. Click, tap, or press Enter to lock or unlock.</p>
       <div class="scroll" id="andScroll">
         <div id="andRows"></div>
       </div>
@@ -104,6 +106,38 @@
             <tr><td>1</td><td>1</td><td>1</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+    <section role="tabpanel" id="mapPanel" aria-labelledby="mapTab" tabindex="0" hidden>
+      <nav class="map-jumps" aria-label="Jump within Subnet Map">
+        <button data-target="editor">Editor</button>
+        <button data-target="mapControls">Map</button>
+        <button data-target="subnetDetails">Details</button>
+      </nav>
+      <dl class="map-summary">
+        <div><dt>Starting network</dt><dd id="mapRoot"></dd></div>
+        <div><dt>Subnet prefix</dt><dd id="mapPrefix"></dd></div>
+        <div><dt>Borrowed bits</dt><dd id="mapBorrowed"></dd></div>
+        <div><dt>Total subnets</dt><dd id="mapTotal"></dd></div>
+        <div><dt>Addresses / subnet</dt><dd id="mapSize"></dd></div>
+        <div><dt>Capacity / subnet</dt><dd id="mapUsable"></dd></div>
+      </dl>
+      <p id="mapLesson"></p>
+      <div class="map-tools" id="mapControls" tabindex="-1">
+        <span id="visibleRange" aria-live="polite"></span>
+        <span class="map-key"><span>Current IP</span> · <span>Selected</span></span>
+        <div>
+          <button id="zoomOut">Zoom out</button>
+          <button id="mapHome">Starting network</button>
+          <button id="locateIp">Locate IP</button>
+        </div>
+      </div>
+      <div class="map-layout">
+        <div id="mapGrid" role="group" aria-label="Subnet rectangles"></div>
+        <aside class="panel map-info" id="subnetDetails" tabindex="-1" aria-label="Subnet details">
+          <div id="mapDetail" aria-live="polite"></div>
+          <button id="explore">Explore this subnet</button>
+        </aside>
       </div>
     </section>
   </main>
