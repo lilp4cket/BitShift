@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BitShift | IPv4 subnet visualizer</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=0.5">
-  <script src="map.js?v=0.5" defer></script>
-  <script src="script.js?v=0.5" defer></script>
+  <link rel="stylesheet" href="style.css?v=0.6">
+  <script src="map.js?v=0.6" defer></script>
+  <script src="script.js?v=0.6" defer></script>
 </head>
 <body>
   <header>
-    <div class="brand"><span aria-hidden="true">≫</span> BitShift <small>v0.5</small></div>
+    <div class="brand"><span aria-hidden="true">≫</span> BitShift <small>v0.6</small></div>
     <span class="label">IPv4 subnet visualizer</span>
   </header>
   <main>
@@ -39,11 +39,13 @@
       <div class="scroll">
         <div id="board">
           <div id="octets"></div>
-          <div id="divider" role="slider" tabindex="0" aria-label="Network prefix length"
-               aria-valuemin="0" aria-valuemax="32"><span>↔</span></div>
+          <div id="startDivider" class="divider" role="slider" tabindex="0"
+               aria-label="Starting network prefix" aria-valuemin="0"><span aria-hidden="true"></span></div>
+          <div id="divider" class="divider" role="slider" tabindex="0"
+               aria-label="Current subnet CIDR prefix" aria-valuemax="32"><span aria-hidden="true"></span></div>
         </div>
       </div>
-      <p class="hint">Click a bit to flip it. Drag the divider to change the prefix. Numbers below the bits show their weights.</p>
+      <p class="hint">Drag cyan above for the starting prefix and amber below for CIDR. Click bits to flip them. Weights are below.</p>
     </section>
     <div class="navigation">
       <div role="tablist" aria-label="Subnet views">

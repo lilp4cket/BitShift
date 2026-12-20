@@ -11,7 +11,7 @@
 * { box-sizing: border-box; }
 body {
   margin: auto;
-  width: min(1240px, 94%);
+  width: min(96%, 2480px);
   background: #101317;
   color: #edf3f7;
   font: 15px/1.5 "DejaVu Sans Mono", Consolas, monospace;
@@ -62,19 +62,37 @@ output { text-align: center; width: 3ch; font-size: 20px; }
 .legend span, .bit { color: var(--ink); }
 .legend > span::before { content: "■ "; }
 .scroll { overflow-x: auto; }
-/* Keep space at both ends for the /0 and /32 handle. */
-#board { position: relative; min-width: 990px; padding: 22px 26px 48px; }
-#octets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.decimal { text-align: center; font-size: 24px; margin-bottom: 12px; }
-.bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.cell { text-align: center; color: var(--muted); font-size: 11px; }
+/* Reserve a separate lane for each grip, outside the decimal and weight labels. */
+#board {
+  --grip: clamp(30px, 2.1vw, 40px);
+  position: relative;
+  min-width: 1060px;
+  padding: 8px 42px calc(var(--grip) + 14px);
+}
+#octets, .and-octets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(20px, 1.55vw, 40px);
+}
+.decimal {
+  text-align: center;
+  font-size: clamp(22px, 1.5vw, 32px);
+  line-height: 1.25;
+  margin-bottom: calc(var(--grip) + 10px);
+}
+.bits {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: clamp(4px, .32vw, 8px);
+}
+.cell { text-align: center; color: var(--muted); font-size: clamp(11px, .75vw, 16px); }
 .bit {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   padding: 0;
-  margin-bottom: 9px;
-  font-size: 18px;
+  margin-bottom: 6px;
+  font-size: clamp(18px, 1.2vw, 28px);
   font-weight: bold;
   border-radius: 5px;
   background: var(--fill);
@@ -82,37 +100,51 @@ output { text-align: center; width: 3ch; font-size: 20px; }
 }
 #octets .bit[aria-pressed="true"] { background: var(--ink); color: #10171b; }
 .bit:hover { filter: brightness(1.25); }
-#divider {
-  scroll-margin-inline: 44px;
+
+.divider {
   position: absolute;
-  top: 62px;
-  bottom: 30px;
-  width: 10px;
+  top: calc(var(--row-top) - 5px);
+  bottom: calc(var(--grip) + 8px);
+  width: 4px;
   transform: translateX(-50%);
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
+  outline: none;
 }
-#divider::before {
+#startDivider { --ink: var(--cyan); }
+#divider { --ink: var(--amber); }
+.divider::before {
   content: "";
   position: absolute;
-  left: 4px;
-  height: 100%;
-  width: 2px;
-  background: white;
+  inset: 0 1px;
+  background: var(--ink);
 }
-#divider span {
+/* When the boundaries coincide, each color owns half of the bit row. */
+.coincident #startDivider { height: calc(var(--half-bit) + 5px); }
+.coincident #divider { top: calc(var(--row-top) + var(--half-bit)); }
+.divider span {
   position: absolute;
-  bottom: -19px;
   left: 50%;
   transform: translateX(-50%);
-  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 66px;
+  height: var(--grip);
   color: #101317;
-  font: bold 20px/24px monospace;
-  width: 34px;
-  text-align: center;
+  background: var(--ink);
   border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
 }
+#startDivider span { bottom: 100%; }
+#divider span { top: 100%; }
+.divider span::before { content: "‹"; }
+.divider span::after { content: "›"; }
+.divider:focus-visible span { outline: 2px solid white; outline-offset: 2px; }
+.divider:hover span { filter: brightness(1.1); }
 .hint, #note { color: var(--muted); font-size: 13px; }
 .hint { border-top: 1px solid var(--line); margin: 0; padding: 15px 24px; }
 .heading { margin: 32px 0 14px; }
@@ -187,10 +219,9 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
 /* All three rows share one scroll area. Keep each decimal label in view. */
 .and-panel { margin-bottom: 36px; }
 .and-panel > p { margin: 0; padding: 16px 24px; color: var(--muted); }
-#andRows { min-width: 1040px; padding: 0 24px 22px; }
+#andRows { min-width: 1060px; padding: 0 42px 22px; }
 .and-label { position: sticky; left: 24px; width: fit-content; margin: 14px 0 8px; }
 .and-label span { color: var(--muted); }
-.and-octets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .and-octets .bit { margin: 0; scroll-margin: 12px; }
 .and-octets .one { background: var(--ink); color: #10171b; }
 .and-octets .selected { outline: 2px solid white; outline-offset: 1px; }
@@ -251,9 +282,7 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
   .toolbar { margin: 10px 0 12px; }
   .address { font-size: 34px; line-height: 1.25; }
   .legend { padding-top: 10px; }
-  #board { padding-top: 4px; padding-bottom: 38px; }
-  .decimal { margin-bottom: 6px; }
-  #divider { top: 40px; bottom: 23px; }
+  #board { padding-top: 2px; }
   .hint { padding-block: 7px; }
   .navigation { margin: 4px 0 10px; }
   [role="tab"] { padding-block: 9px; }
@@ -266,8 +295,8 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
   .and-panel { margin-bottom: 0; }
   .and-panel > p { font-size: 13px; padding-block: 4px; }
   #andRows { padding-bottom: 9px; }
-  .and-label { margin: 4px 0; font-size: 13px; }
-  .and-details { padding-block: 8px; }
+  .and-label { font-size: 13px; }
+  .and-details { padding-block: 6px; }
   .and-details p { margin: 3px 0; }
   #truth th, #truth td { padding-block: 0; }
   #truth caption { margin-bottom: 0; }
@@ -362,6 +391,7 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
   .map-info { padding: 10px; }
 }
 @media (max-width: 440px) {
+  .legend { padding-inline: 10px; gap: 8px; font-size: 12px; }
   [role="tablist"] { gap: 5px; }
   [role="tab"], #reset { font-size: 12px; padding-inline: 3px; }
   .map-tools button { font-size: 11px; }
@@ -375,13 +405,6 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
 /* Keep the full editor and map reachable on narrow screens. */
 .map-jumps { display: none; }
 @media (max-width: 900px) {
-  #board { padding-bottom: 58px; }
-  #divider { bottom: 32px; }
-  #divider span {
-    width: 44px;
-    bottom: -28px;
-    line-height: 44px;
-  }
   .map-jumps {
     display: flex;
     position: sticky;
@@ -397,4 +420,48 @@ dd { margin: 7px 0 0; font-size: clamp(16px, 2vw, 22px); }
   #mapPanel .map-layout { gap: 8px; }
   #mapPanel .map-summary div { padding-block: 4px; }
   #mapLesson { margin: 6px 0; font-size: 12px; }
+}
+
+/* Wide screens use the available space, with a cap beyond 2560px. */
+@media (min-width: 1151px) {
+  .legend, .hint, #note, .and-label, #reason, #truth {
+    font-size: clamp(13px, .85vw, 18px);
+  }
+  .map-layout { grid-template-columns: minmax(0, 1fr) clamp(330px, 25vw, 590px); }
+  #mapPanel { font-size: clamp(13px, .85vw, 18px); }
+  .map-summary dd, #mapDetail h2 { font-size: clamp(15px, 1vw, 22px); }
+  .map-block > span { font-size: clamp(12px, .8vw, 17px); }
+  .map-block .map-number { font-size: clamp(13px, .9vw, 19px); }
+}
+@media (min-width: 1500px) and (min-height: 861px) {
+  .label, dt, .map-summary dt { font-size: clamp(12px, .8vw, 17px); }
+  h2, .breakdown dd, [role="tab"] { font-size: clamp(17px, 1vw, 22px); }
+  #hosts, dd, #equation { font-size: clamp(22px, 1.25vw, 30px); }
+  #mapGrid { min-height: clamp(360px, 34vh, 540px); }
+  #mapDetail dt, #mapDetail dd { font-size: clamp(14px, .85vw, 18px); }
+  .map-info, .breakdown div { padding: clamp(16px, 1vw, 24px); }
+}
+/* Keep the three tools in view without reducing the size of the squares. */
+@media (min-width: 1151px) and (max-height: 1150px) {
+  #editor {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  #editor .scroll { grid-column: 1 / -1; grid-row: 2; }
+  #editor .hint { border: 0; padding: 10px 18px 4px 0; text-align: right; }
+  .legend { padding: 10px 18px 4px; gap: 16px; }
+  .and-label { margin: 3px 0; }
+}
+@media (min-width: 1151px) and (min-height: 861px) and (max-height: 1150px) {
+  header { padding: 14px 0; }
+  .toolbar { margin: 12px 0; }
+  .and-panel > p { padding-block: 10px; }
+  .and-details { padding-block: 12px; }
+  .and-details p { margin: 5px 0; }
+  #andRows { padding-bottom: 14px; }
+  .and-panel, .breakdown, #mapPanel { margin-bottom: 8px; }
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  #board { --grip: 44px; }
 }

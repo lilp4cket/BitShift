@@ -74,10 +74,8 @@ def firefox():
         endpoint += "/session/" + session["sessionId"]
         try:
             request("/timeouts", {"script": 80000})
-            request("/window/rect", {"width": 1366, "height": 768})
             # WebDriver sizes the outer window. Compensate for browser chrome.
-            dx, dy = value("[outerWidth - innerWidth, outerHeight - innerHeight]")
-            request("/window/rect", {"width": 1366 + dx, "height": 768 + dy})
+            resize(1366, 768)
             yield session["capabilities"]["webSocketUrl"]
         finally:
             request("", method="DELETE")
@@ -156,9 +154,19 @@ def prefix_pairs():
           const start = arguments[0];
           get("startingPrefix").value = start;
           get("startingPrefix").dispatchEvent(new Event("change"));
+          const cells = Array.from(document.querySelectorAll("#octets button"), b => b.getBoundingClientRect());
+          const origin = get("board").getBoundingClientRect().left;
+          const gap = cells[1].left - cells[0].right;
+          const points = [cells[0].left - gap / 2];
+          for (let i = 1; i < 32; i++) points.push((cells[i-1].right + cells[i].left) / 2);
+          points.push(cells[31].right + gap / 2);
           const results = [];
           for (let p = start; p <= 32; p++) {
             setPrefix(p);
+            for (const [name, n] of [["startDivider", start], ["divider", p]]) {
+              const expected = points[n] - origin;
+              if (Math.abs(get(name).offsetLeft - expected) > 1) return [name, start, p, expected];
+            }
             const grid = get("mapGrid");
             const count = grid.childElementCount;
             const grouped = grid.querySelectorAll(".region").length;
@@ -170,7 +178,7 @@ def prefix_pairs():
           }
           return results;
         """, start)
-        assert len(rows) == 33 - start
+        assert len(rows) == 33 - start and isinstance(rows[0], list), rows[:4]
         for p, row in enumerate(rows, start):
             net = ipaddress.IPv4Network((ip, p), strict=False)
             bits = p - start
@@ -199,18 +207,162 @@ def keys(*codes):
     request("/actions", {"actions": [{"type": "key", "id": "keys", "actions": actions}]})
 
 
+def resize(width, height):
+    dx, dy = value("[outerWidth - innerWidth, outerHeight - innerHeight]")
+    request("/window/rect", {"width": width + dx, "height": height + dy})
+    # Let ResizeObserver process the new geometry before reading handle positions.
+    request("/execute/async", {
+        "script": "const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => done(true)));",
+        "args": []
+    })
+    assert value("[innerWidth, innerHeight]") == [width, height]
+
+
 def desktop():
-    assert value("[innerWidth, innerHeight]") == [1366, 768]
-    for tab in ("overview", "and", "map", "overview"):
-        bounds = js("""
-          const tab = arguments[0];
-          document.getElementById(tab + "Tab").click();
-          const rect = document.getElementById(tab + "Panel").getBoundingClientRect();
-          return [rect.width > 0, rect.bottom <= innerHeight, document.documentElement.scrollWidth <= innerWidth];
-        """, tab)
-        assert all(bounds), (tab, bounds)
+    previous = [0] * 4
+    for width, height in [(1366, 768), (1920, 1080), (2560, 1440)]:
+        resize(width, height)
+        sizes = []
+        for tab in ("overview", "and", "map"):
+            bounds = js("""
+              const tab = arguments[0];
+              document.getElementById(tab + "Tab").click();
+              const panel = document.getElementById(tab + "Panel");
+              const root = document.documentElement;
+              const board = document.getElementById("board");
+              const editor = document.getElementById("editor");
+              return [panel.offsetWidth, panel.getBoundingClientRect().bottom,
+                root.scrollWidth, board.offsetWidth, editor.clientWidth];
+            """, tab)
+            panel, bottom, page, board, editor = bounds
+            assert abs(panel - .96 * width) <= 1 and bottom <= height, (tab, bounds)
+            assert page == width and board == editor, (tab, bounds)
+            if tab == "overview":
+                sizes.append(value("document.querySelector('#octets button').offsetWidth"))
+            elif tab == "and":
+                sizes.append(value("document.querySelector('.and-octets button').offsetWidth"))
+            else:
+                sizes += value("[document.getElementById('mapGrid').offsetWidth, "
+                               "document.getElementById('subnetDetails').offsetWidth]")
+        assert all(a > b for a, b in zip(sizes, previous)), (sizes, previous)
+        previous = sizes
+        print(f"PASS {width}x{height}, panel {panel}px, editor/AND/grid/details widths {sizes}")
     assert value("document.querySelectorAll('.map-block').length") == 1
-    print("PASS 1366x768 desktop and initial map")
+    resize(1366, 768)
+    js("document.getElementById('overviewTab').click()")
+
+
+def verify_pair(start, current):
+    actual = js("""
+      const get = id => document.getElementById(id);
+      const sliders = Array.from(document.querySelectorAll("#board [role=slider]"));
+      const bits = Array.from(document.querySelectorAll("#octets button"), b => b.getBoundingClientRect());
+      const gap = bits[1].left - bits[0].right;
+      const boundaries = [bits[0].left - gap / 2];
+      for (let i = 1; i < 32; i++) boundaries.push((bits[i-1].right + bits[i].left) / 2);
+      boundaries.push(bits[31].right + gap / 2);
+      const handles = sliders.map(s => {
+        const rect = s.querySelector("span").getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        const bit = Number(s.getAttribute("aria-valuenow"));
+        return [bit, Number(s.getAttribute("aria-valuemin")), Number(s.getAttribute("aria-valuemax")),
+          s.textContent.trim(), Math.abs(center - boundaries[bit]) < 1,
+          Boolean(s.getAttribute("aria-label"))];
+      });
+      const upper = sliders[0].firstElementChild.getBoundingClientRect();
+      const lower = sliders[1].firstElementChild.getBoundingClientRect();
+      const decimal = document.querySelector(".decimal").getBoundingClientRect();
+      const weights = document.querySelector(".cell").getBoundingClientRect();
+      const clear = upper.top >= decimal.bottom && upper.bottom < bits[0].top &&
+        lower.top > weights.bottom;
+      return [handles, clear, get("startingPrefix").value, get("prefix").textContent,
+        get("mapRoot").textContent, get("mapPrefix").textContent, get("mapTotal").textContent,
+        document.querySelectorAll(".and-octets .borrowed").length,
+        document.querySelectorAll("#octets .borrowed").length,
+        document.querySelectorAll(".and-label span")[1].textContent,
+        get("mapGrid").childElementCount];
+    """)
+    network = ipaddress.IPv4Network(("192.168.10.130", start), strict=False)
+    mask = ipaddress.IPv4Network((0, current)).netmask
+    borrowed = current - start
+    blocks = 2 ** (borrowed if borrowed <= 6 else min(6, borrowed - 6))
+    expected = [[[start, 0, current, f"/{start}", True, True],
+                 [current, start, 32, f"/{current}", True, True]],
+                True, str(start), f"/{current}", str(network), f"/{current}",
+                f"{2 ** borrowed:,}", 3 * borrowed, borrowed, str(mask), blocks]
+    assert actual == expected, (actual, expected)
+
+
+def drag(handle, target, pointer="mouse"):
+    # Target real cell gaps rather than reading application snap points.
+    x, y, end = js("""
+      const grip = document.querySelector("#" + arguments[0] + " span").getBoundingClientRect();
+      const cells = document.querySelectorAll("#octets button");
+      const n = arguments[1];
+      let end;
+      if (n === "edge") end = document.querySelector("#editor .scroll").getBoundingClientRect().left + 8;
+      else if (n === 0) end = cells[0].getBoundingClientRect().left - 2;
+      else if (n === 32) end = cells[31].getBoundingClientRect().right + 2;
+      else end = (cells[n-1].getBoundingClientRect().right + cells[n].getBoundingClientRect().left) / 2;
+      return [grip.left + grip.width / 2, grip.top + grip.height / 2, end].map(Math.round);
+    """, handle, target)
+    request("/actions", {"actions": [{
+        "type": "pointer", "id": pointer, "parameters": {"pointerType": pointer},
+        "actions": [
+            {"type": "pointerMove", "x": x, "y": y},
+            {"type": "pointerDown", "button": 0},
+            {"type": "pointerMove", "x": end, "y": y, "duration": 120},
+            {"type": "pause", "duration": 2400 if target == "edge" else 0},
+            {"type": "pointerUp", "button": 0}
+        ]
+    }]})
+
+
+def sliders():
+    js("document.getElementById('mapTab').click()")
+    verify_pair(24, 24)
+    for handle, target, start, current in [
+        ("startDivider", 16, 16, 24), ("divider", 27, 16, 27),
+        ("startDivider", 31, 27, 27), ("divider", 15, 27, 27),
+        ("startDivider", 0, 0, 27), ("divider", 0, 0, 0),
+        ("divider", 32, 0, 32), ("startDivider", 32, 32, 32)
+    ]:
+        drag(handle, target)
+        verify_pair(start, current)
+
+    js("document.getElementById('reset').click(); document.getElementById('startDivider').focus()")
+    verify_pair(24, 24)
+    keys("\ue014")  # Cannot cross the other handle.
+    verify_pair(24, 24)
+    keys("\ue012")
+    verify_pair(23, 24)
+    keys("\ue004")
+    assert value("document.activeElement.id") == "divider"
+    keys("\ue011")
+    verify_pair(23, 23)
+    keys("\ue013")
+    verify_pair(23, 24)
+    keys("\ue010")
+    verify_pair(23, 32)
+    keys("\ue008", "\ue004")
+    keys("\ue010")
+    verify_pair(32, 32)
+    keys("\ue011")
+    verify_pair(0, 32)
+    js("document.getElementById('reset').click()")
+    verify_pair(24, 24)
+    js("document.getElementById('plus').click()")
+    verify_pair(24, 25)
+    js("document.getElementById('minus').click()")
+    verify_pair(24, 24)
+    js("""
+      const select = document.getElementById("startingPrefix");
+      select.value = 26;
+      select.dispatchEvent(new Event("change"));
+    """)
+    verify_pair(26, 26)
+    js("document.getElementById('reset').click()")
+    print("PASS independent mouse drags, collisions, extremes, toolbar, keyboard and reset")
 
 
 def keyboard():
@@ -305,18 +457,29 @@ def mobile(url, width, height):
                 break
             time.sleep(.05)
         request("/frame", {"id": 0})
+        verify_pair(24, 24)
+        drag("startDivider", 22, "touch")
+        verify_pair(22, 24)
+        drag("divider", 26, "touch")
+        verify_pair(22, 26)
+        drag("startDivider", "edge", "touch")
+        verify_pair(0, 26)
+        js("document.getElementById('reset').click()")
         geometry = js("""
-          const grip = document.querySelector("#divider span").getBoundingClientRect();
+          const grips = Array.from(document.querySelectorAll(".divider span"), g => g.getBoundingClientRect());
           const scroller = document.querySelector("#editor .scroll");
           const box = scroller.getBoundingClientRect();
           scroller.scrollLeft = 37;
           document.querySelector("#octets button").click();
           return [innerWidth, innerHeight, document.documentElement.scrollWidth,
-            grip.left >= box.left && grip.right <= box.right,
-            grip.width >= 44 && grip.height >= 44, scroller.scrollLeft,
+            grips.every(g => g.left >= box.left && g.right <= box.right),
+            grips.every(g => g.width >= 44 && g.height >= 44), scroller.scrollLeft,
             document.querySelectorAll("#octets button").length];
         """)
         assert geometry == [width, height, width, True, True, 37, 32], geometry
+        for tab in ("overview", "and", "map"):
+            js("document.getElementById(arguments[0] + 'Tab').click()", tab)
+            assert value("document.documentElement.scrollWidth <= innerWidth"), tab
         for target in ("mapControls", "subnetDetails", "editor"):
             ok = js("""
               const id = arguments[0];
@@ -349,6 +512,7 @@ if __name__ == "__main__":
                 assert response.status == 200
         print("PASS clean candidate assets and startup")
         desktop()
+        sliders()
         keyboard()
         map_preview()
         calculations()

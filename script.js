@@ -2,6 +2,8 @@
 
 const byId = id => document.getElementById(id);
 const board = byId("board");
+const editorScroll = board.parentElement;
+const startDivider = byId("startDivider");
 const divider = byId("divider");
 const buttons = [];
 const decimals = [];
@@ -86,19 +88,44 @@ function buildEditor() {
   }
 }
 
-// Measure the real gaps, including the wider spaces between octets.
-function boundaries() {
-  const boxes = buttons.map(button => button.getBoundingClientRect());
-  const points = [boxes[0].left - 4];
-  for (let i = 1; i < boxes.length; i++) {
-    points.push((boxes[i - 1].right + boxes[i].left) / 2);
+// Measure gaps in board coordinates so scrolling does not change snap points.
+// Both handles use the same 33 positions, including the wider octet gaps.
+let snapPoints = [];
+
+function measureEditor() {
+  const box = board.getBoundingClientRect();
+  const cells = buttons.map(button => button.getBoundingClientRect());
+  const gap = cells[1].left - cells[0].right;
+  snapPoints = [cells[0].left - gap / 2 - box.left];
+  for (let i = 1; i < cells.length; i++) {
+    snapPoints.push((cells[i - 1].right + cells[i].left) / 2 - box.left);
   }
-  points.push(boxes[31].right + 4);
-  return points;
+  snapPoints.push(cells[31].right + gap / 2 - box.left);
+  board.style.setProperty("--row-top", (cells[0].top - box.top) + "px");
+  board.style.setProperty("--half-bit", (cells[0].height / 2) + "px");
+  positionDividers();
 }
 
-function positionDivider() {
-  divider.style.left = (boundaries()[prefix] - board.getBoundingClientRect().left) + "px";
+function positionDividers() {
+  board.classList.toggle("coincident", startingPrefix === prefix);
+  startDivider.setAttribute("aria-valuemax", prefix);
+  divider.setAttribute("aria-valuemin", startingPrefix);
+  for (const handle of [startDivider, divider]) {
+    const value = handle === startDivider ? startingPrefix : prefix;
+    handle.setAttribute("aria-valuenow", value);
+    handle.setAttribute("aria-valuetext", "/" + value);
+    handle.firstElementChild.textContent = "/" + value;
+    handle.style.left = snapPoints[value] + "px";
+  }
+}
+
+// Scroll only the binary strip, never the whole page.
+function revealHandle(handle) {
+  const x = handle.offsetLeft;
+  const left = editorScroll.scrollLeft;
+  const width = editorScroll.clientWidth;
+  if (x < left + 40) editorScroll.scrollLeft = x - 40;
+  else if (x > left + width - 40) editorScroll.scrollLeft = x + 40 - width;
 }
 
 // Use superscript digits so even multi-digit powers stay compact.
@@ -291,8 +318,7 @@ function renderEditor() {
     }
   });
 
-  divider.setAttribute("aria-valuenow", prefix);
-  positionDivider();
+  positionDividers();
 }
 
 function renderOverview(result) {
@@ -307,18 +333,18 @@ function renderOverview(result) {
   byId("note").textContent = note;
 }
 
-function setPrefix(value) {
+function setPrefix(value, active = divider) {
   prefix = Math.max(0, Math.min(32, value));
-  // Moving the divider left can shrink the original network prefix.
+  // Toolbar shortcuts can lower the starting prefix to keep the pair valid.
   startingPrefix = Math.min(startingPrefix, prefix);
   render();
-  divider.scrollIntoView({ block: "nearest", inline: "nearest" });
+  revealHandle(active);
 }
 
 startingSelect.addEventListener("change", () => {
   startingPrefix = Number(startingSelect.value);
   // Raising the starting prefix may also move the divider right.
-  setPrefix(Math.max(prefix, startingPrefix));
+  setPrefix(Math.max(prefix, startingPrefix), startDivider);
 });
 
 const help = byId("help");
@@ -353,33 +379,81 @@ byId("reset").onclick = () => {
   setPrefix(24);
 };
 
-divider.addEventListener("keydown", event => {
-  const targets = {
-    ArrowLeft: prefix - 1, ArrowDown: prefix - 1,
-    ArrowRight: prefix + 1, ArrowUp: prefix + 1,
-    Home: 0, End: 32
-  };
-  if (Object.hasOwn(targets, event.key)) {
-    event.preventDefault();
-    setPrefix(targets[event.key]);
+// A drag or slider key changes only its own boundary. The toolbar still
+// allows a direct jump to any prefix, moving both bounds together if needed.
+function moveHandle(handle, target) {
+  if (handle === startDivider) {
+    const next = Math.max(0, Math.min(prefix, target));
+    if (next === startingPrefix) return;
+    startingPrefix = next;
+  } else {
+    const next = Math.max(startingPrefix, Math.min(32, target));
+    if (next === prefix) return;
+    prefix = next;
   }
-});
+  render();
+}
 
-// Pointer capture keeps the drag active even outside the thin line.
-divider.addEventListener("pointerdown", event => {
-  divider.setPointerCapture(event.pointerId);
-});
-divider.addEventListener("pointermove", event => {
-  if (!divider.hasPointerCapture(event.pointerId)) return;
-  const points = boundaries();
-  let nearest = 0;
-  for (let i = 1; i < points.length; i++) {
-    if (Math.abs(event.clientX - points[i]) < Math.abs(event.clientX - points[nearest])) {
-      nearest = i;
+function connectSlider(handle) {
+  const isStart = handle === startDivider;
+  const value = () => isStart ? startingPrefix : prefix;
+  handle.addEventListener("focus", () => revealHandle(handle));
+  handle.addEventListener("keydown", event => {
+    const targets = {
+      ArrowLeft: value() - 1, ArrowDown: value() - 1,
+      ArrowRight: value() + 1, ArrowUp: value() + 1,
+      Home: 0, End: 32
+    };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    moveHandle(handle, targets[event.key]);
+    revealHandle(handle);
+  });
+
+  // Preserve the grab point even when the user presses the edge of a grip.
+  let grabOffset = 0;
+  let pointerX = 0;
+  let frame = 0;
+
+  function drag() {
+    const x = pointerX - grabOffset - board.getBoundingClientRect().left;
+    let nearest = 0;
+    for (let i = 1; i < snapPoints.length; i++) {
+      if (Math.abs(x - snapPoints[i]) < Math.abs(x - snapPoints[nearest])) nearest = i;
     }
+    moveHandle(handle, nearest);
+
+    // Keep panning a narrow editor while the pointer is held at its edge.
+    const box = editorScroll.getBoundingClientRect();
+    const limit = pointerX < box.left + 22 ? (isStart ? 0 : startingPrefix)
+      : pointerX > box.right - 22 ? (isStart ? prefix : 32) : value();
+    if (value() === limit) return;
+    const before = editorScroll.scrollLeft;
+    editorScroll.scrollLeft += Math.sign(limit - value()) * 10;
+    if (editorScroll.scrollLeft !== before) frame = requestAnimationFrame(drag);
   }
-  if (nearest !== prefix) setPrefix(nearest);
-});
+
+  handle.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    handle.focus({ preventScroll: true });
+    grabOffset = event.clientX - board.getBoundingClientRect().left - snapPoints[value()];
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener("pointermove", event => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    pointerX = event.clientX;
+    cancelAnimationFrame(frame);
+    drag();
+  });
+  handle.addEventListener("lostpointercapture", () => {
+    cancelAnimationFrame(frame);
+    revealHandle(handle);
+  });
+}
+
+connectSlider(startDivider);
+connectSlider(divider);
 
 // The URL selects a panel. Changing tabs never rebuilds the editor or its data.
 // Hash names differ from panel IDs so Firefox won't scroll past the controls.
@@ -424,11 +498,11 @@ showCurrentTab();
 
 buildEditor();
 buildAndRows();
+measureEditor();
 render();
 
-// Center the divider once on narrow screens. Leave manual scrolling alone
+// Center both dividers once on narrow screens. Leave manual scrolling alone
 // during subsequent bit edits, tab switches and resize events.
-const editorScroll = board.parentElement;
 if (board.offsetWidth > editorScroll.clientWidth) {
   editorScroll.scrollLeft = divider.offsetLeft - editorScroll.clientWidth / 2;
 }
@@ -441,4 +515,4 @@ for (const link of document.querySelectorAll(".map-jumps button")) {
     target.scrollIntoView({ block: "start" });
   });
 }
-window.addEventListener("resize", positionDivider);
+new ResizeObserver(measureEditor).observe(board);
